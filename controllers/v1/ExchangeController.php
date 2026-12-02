@@ -3,12 +3,14 @@
 namespace app\controllers\v1;
 
 use app\controllers\ApiController;
+use app\enums\Currencies;
+use app\exceptions\ValidationException;
 use app\forms\v1\Exchange\ConvertForm;
+use app\forms\v1\Exchange\RatesForm;
+use app\services\Coinpaprika\CoinpaprikaService;
 use Yii;
-use yii\base\InvalidConfigException;
 use yii\web\BadRequestHttpException;
 use yii\web\MethodNotAllowedHttpException;
-use yii\web\UnprocessableEntityHttpException;
 
 class ExchangeController extends ApiController
 {
@@ -17,10 +19,15 @@ class ExchangeController extends ApiController
         'convert' => 'POST',
     ];
 
-    /**
-     * Единая точка входа: /api/v1?method=<method_name>
-     * @throws BadRequestHttpException|MethodNotAllowedHttpException|InvalidConfigException
-     */
+    public function __construct(
+        $id,
+        $module,
+        private readonly CoinpaprikaService $ratesService,
+        $config = []
+    ) {
+        parent::__construct($id, $module, $config);
+    }
+
     public function actionIndex(): array
     {
         $request = Yii::$app->request;
@@ -44,15 +51,24 @@ class ExchangeController extends ApiController
 
     public function actionRates(): array
     {
-        $currencyParam = (string)Yii::$app->request->get('currency', '');
+        $form = new RatesForm();
+        $form->load(Yii::$app->request->getQueryParams(), '');
+
+        if (!$form->validate()) {
+            throw new ValidationException($form->getErrors());
+        }
+
+        $rates = $this->ratesService->getRates($form->getCurrencies());
+
+        $data = [];
+        foreach ($rates as $rateDto) {
+            $data[$rateDto->currency] = $this->formatDecimal($rateDto->rate);
+        }
 
         return [
             'status' => 'success',
             'code'   => 200,
-            'data'   => [
-                'USD' => 1.02,
-                'BTC' => 60557.87,
-            ],
+            'data'   => $data,
         ];
     }
 
@@ -62,8 +78,24 @@ class ExchangeController extends ApiController
         $form->load(Yii::$app->request->getBodyParams(), '');
 
         if (!$form->validate()) {
-            throw new UnprocessableEntityHttpException(json_encode($form->getErrors()));
+            throw new ValidationException($form->getErrors());
         }
+
+        $isFromUsd = ($form->currency_from === Currencies::USD->value);
+
+        $filterCoin = $isFromUsd ? $form->currency_to : $form->currency_from;
+        $rates = $this->ratesService->getRates([$filterCoin]);
+
+        if (!$rates) {
+            throw new BadRequestHttpException("Unsupported currency: {$filterCoin}");
+        }
+
+        $rate = $rates[0]->rate;
+        $amount = $form->value;
+
+        $converted = $isFromUsd
+            ? round($amount / $rate, 10)
+            : round($amount * $rate, 2);
 
         return [
             'status' => 'success',
@@ -71,10 +103,18 @@ class ExchangeController extends ApiController
             'data'   => [
                 'currency_from'   => $form->currency_from,
                 'currency_to'     => $form->currency_to,
-                'value'           => $form->value,
-                'converted_value' => 1.00,
-                'rate'            => 1.00,
+                'value'           => $amount,
+                'converted_value' => $converted,
+                'rate'            => $rate,
             ],
         ];
+    }
+
+    private function formatDecimal(float $number): string
+    {
+        $formatted = number_format($number, 10, '.', '');
+        $withoutZeros = rtrim($formatted, '0');
+
+        return rtrim($withoutZeros, '.');
     }
 }

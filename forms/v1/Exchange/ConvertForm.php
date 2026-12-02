@@ -2,6 +2,7 @@
 
 namespace app\forms\v1\Exchange;
 
+use app\enums\Currencies;
 use yii\base\Model;
 
 class ConvertForm extends Model
@@ -15,9 +16,9 @@ class ConvertForm extends Model
         return [
             [['currency_from', 'currency_to', 'value'], 'required'],
             [['currency_from', 'currency_to'], 'string'],
-            [['currency_from', 'currency_to'], 'filter', 'filter' => fn($v) => strtoupper(trim((string)$v))],
+            [['currency_from', 'currency_to'], 'filter', 'filter' => fn($v) => strtoupper(trim($v)), 'skipOnError' => true],
             ['value', 'number', 'min' => 0.01, 'tooSmall' => 'Minimum exchange value is 0.01'],
-            ['value', 'filter', 'filter' => 'floatval'],
+            ['value', 'filter', 'filter' => 'floatval', 'skipOnError' => true],
             ['currency_to', 'validateUsdPair'],
         ];
     }
@@ -33,8 +34,10 @@ class ConvertForm extends Model
             return;
         }
 
-        if ($this->currency_from !== 'USD' && $this->currency_to !== 'USD') {
-            $this->addError($attribute, 'Exchange is supported only relative to USD');
+        $baseCurrency = Currencies::USD->value;
+
+        if ($this->currency_from !== $baseCurrency && $this->currency_to !== $baseCurrency) {
+            $this->addError($attribute, "Exchange is supported only relative to {$baseCurrency}");
         }
     }
 }

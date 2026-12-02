@@ -2,9 +2,9 @@
 
 namespace app\components;
 
+use app\exceptions\ValidationException;
 use yii\web\ErrorHandler;
 use yii\web\HttpException;
-use yii\web\UnprocessableEntityHttpException;
 
 class ApiErrorHandler extends ErrorHandler
 {
@@ -12,19 +12,14 @@ class ApiErrorHandler extends ErrorHandler
     {
         $statusCode = ($exception instanceof HttpException) ? $exception->statusCode : 500;
 
-        if ($exception instanceof UnprocessableEntityHttpException) {
-            $array = [
-                'status'  => 'error',
-                'code'    => 422,
-                'message' => 'Validation failed',
-                'errors'  => json_decode($exception->getMessage(), true) ?: [],
-            ];
-        } else {
-            $array = [
-                'status'  => 'error',
-                'code'    => $statusCode,
-                'message' => $exception->getMessage() ?: 'Internal Server Error',
-            ];
+        $array = [
+            'status'  => 'error',
+            'code'    => $statusCode,
+            'message' => $exception->getMessage() ?: 'Internal Server Error',
+        ];
+
+        if ($exception instanceof ValidationException && $exception->getErrors()) {
+            $array['errors'] = $exception->getErrors();
         }
 
         if (YII_DEBUG) {
