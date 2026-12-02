@@ -29,7 +29,8 @@ $config = [
             ],
         ],
         'response' => [
-            'format' => \yii\web\Response::FORMAT_JSON,
+            'format' => yii\web\Response::FORMAT_JSON,
+            'charset' => 'UTF-8',
         ],
         'cache' => [
             'class' => \yii\caching\FileCache::class,
@@ -53,8 +54,7 @@ $config = [
         'urlManager' => [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
-            'rules' => [
-            ],
+            'rules' => require __DIR__ . '/routes.php',
         ],
     ],
     'params' => $params,
