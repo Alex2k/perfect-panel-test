@@ -2,13 +2,24 @@
 
 namespace app\controllers;
 
-class ApiController extends JsonApiController
+use app\components\BearerTokenFilter;
+use yii\rest\Controller;
+use yii\web\Response;
+
+class ApiController extends Controller
 {
-    public function actionPing(): array
+    public function behaviors(): array
     {
-        return [
-            'status' => 'ok',
-            'time' => time(),
+        $behaviors = parent::behaviors();
+
+        $behaviors['contentNegotiator']['formats'] = [
+            'application/json' => Response::FORMAT_JSON,
         ];
+
+        $behaviors['bearerAuth'] = [
+            'class' => BearerTokenFilter::class,
+        ];
+
+        return $behaviors;
     }
 }

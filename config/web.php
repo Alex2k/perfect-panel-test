@@ -32,6 +32,9 @@ $config = [
             'format' => yii\web\Response::FORMAT_JSON,
             'charset' => 'UTF-8',
         ],
+        'errorHandler' => [
+            'class' => app\components\ApiErrorHandler::class,
+        ],
         'cache' => [
             'class' => \yii\caching\FileCache::class,
         ],
