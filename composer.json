@@ -18,8 +18,7 @@
         "yiisoft/yii2": "~2.0.54",
         "yiisoft/yii2-symfonymailer": "~2.0.3",
         "guzzlehttp/guzzle": "^7.17",
-        "ext-bcmath": "*",
-        "brick/math": "^1.0"
+        "ext-bcmath": "*"
     },
     "require-dev": {
         "codeception/c3": "^2.8",
