@@ -1,4 +1,42 @@
-# Сервис конвертации валют
+# 1. SQL
+
+### Вариант 1: Относительно return_date (фактическая дата возврата)
+
+```sql
+SELECT u.id
+FROM users u
+JOIN user_books ub ON u.id = ub.user_id
+JOIN books b ON ub.book_id = b.id
+WHERE 
+    u.birthday <= DATE_SUB(CURDATE(), INTERVAL 7 YEAR)
+    AND u.birthday > DATE_SUB(CURDATE(), INTERVAL 18 YEAR)
+    AND ub.return_date IS NOT NULL
+    AND ub.return_date <= DATE_ADD(ub.get_date, INTERVAL 2 WEEK)
+GROUP BY u.id
+HAVING 
+    COUNT(ub.id) = 2 
+    AND COUNT(DISTINCT b.author) = 1;
+
+```
+
+### Вариант 2: Относительно текущей даты CURDATE() (книги сейчас на руках)
+```sql
+SELECT u.id
+FROM users u
+JOIN user_books ub ON u.id = ub.user_id
+JOIN books b ON ub.book_id = b.id
+WHERE 
+    u.birthday <= DATE_SUB(CURDATE(), INTERVAL 7 YEAR)
+    AND u.birthday > DATE_SUB(CURDATE(), INTERVAL 18 YEAR)
+    AND ub.get_date >= DATE_SUB(CURDATE(), INTERVAL 2 WEEK)
+GROUP BY u.id
+HAVING 
+    COUNT(ub.id) = 2 
+    AND COUNT(DISTINCT b.author) = 1;
+```
+
+
+# 2. Сервис конвертации валют
 
 REST API сервис на базе Yii2 (PHP 8.5) для получения актуальных курсов криптовалют и их конвертации относительно USD с учетом комиссии 2%.
 
